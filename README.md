@@ -113,6 +113,8 @@ archived. No firmware, EC or fan-control changes were made for this experiment.
 [Serving recipes](docs/LARGE-MODEL-RECIPES-20261103.txt) ·
 [Fan/cooling notes](hardware/FAN-OBSERVATIONS-20261102.txt).
 
+**Fan control fix for EC 3.13.7:** [spark_chill](https://github.com/darshwizard/spark_chill) — full load held at ~81 °C instead of overheating in 44 s.
+
 Models were unloaded and default clock limits and the original queue runtime
 restored before publication. DeepSeek V4.1 Flash1017 at **256K configured context** is included in the tables; its different serving configuration is noted above.
 
