@@ -1,7 +1,32 @@
 # DGX Spark (GB10) — serving & benchmark findings
 
-One NVIDIA DGX Spark, GB10, 121.7 GiB usable unified RAM. Latest campaign update:
-**November 3, 2026 — normal versus 60% GPU clock limit / CPU 60%.**
+NVIDIA DGX Spark, GB10, 121.7 GiB usable unified RAM. Latest update:
+**December 14, 2026: Qwen4-35B-A3B on one Spark, four setups compared.**
+
+## Qwen4-35B-A3B on one Spark (December 14, 2026)
+
+Full results, method and caveats: [docs/QWEN4-35B-A3B-RESULTS-20261214.md](docs/QWEN4-35B-A3B-RESULTS-20261214.md).
+Our recipe (setup D): [recipes/qwen4-35b-a3b-vllm-qad-dflash2](recipes/qwen4-35b-a3b-vllm-qad-dflash2/).
+Test suite: [scripts/benchmark-suite](scripts/benchmark-suite/). Quality is tool-eval-bench 3.0.1.dev9 hardmode
+(seed 42, 208 points), one run per setup. "Real code" is the median single-request decode speed over six long
+coding answers with thinking on.
+
+| Setup | Hardmode, thinking off / high | Real code, 1 request (tok/s) | Real code, 6 at once (total tok/s) | Lowest free RAM |
+|---|---|---|---|---|
+| A: vLLM + 3 patches, kenwaylabs NVFP4-FP8-Attn, DFlash2 K7 | 80 / 90 | 116.2 | 170 | 21.4 GiB |
+| B: stock vLLM agent recipe, RadixArk NVFP4, DFlash2 K7 | 86 / 88 | 110.8 | **206** | 19.6 GiB |
+| C: NVIDIA Hyperflare 0.7.4, QAD `gb10` core, MTP | 85 / 90 | **121.3** | 169 | 4.5 GiB |
+| **D (ours): stock vLLM, QAD NVFP4 + MXFP8 on Marlin, DFlash2 K5** | **88** / 90 | 100.7 | 187 | 17.1 GiB |
+
+- **D** runs the QAD checkpoint, previously only used inside Hyperflare cores, on stock vLLM. It needs one small
+  lm_head patch, Marlin W8A16 for the MXFP8 layers (26% faster than vLLM's automatic CUTLASS choice on GB10) and
+  five draft tokens. It had the best thinking-off score, but its 2-point lead over B is within single-run noise,
+  and it is about 10% slower than B on real code.
+- **B** is the community default and the safer general choice. **C** is fastest for one request but leaves almost no
+  free memory. With thinking high, all four setups scored 88–90.
+- vLLM's MTP drafting accepted far fewer drafts than DFlash2 on this model (1.5 against 2.5–3.1 tokens per step).
+
+The sections below are the November single-Spark campaign.
 
 ## Model quality — measured at normal clocks
 
@@ -193,7 +218,10 @@ exactly the judgment that makes the stock model useful. See RESULTS.md.
   the reasoning in comments): DeepSeek EXL3 K2 overlay files, Qwen3.8-27B
   SGLang+DSpark, Qwen3.6-35B-A3B vLLM+MTP (with the measured memory-budget math),
   Laguna S-2.1 both configs (+ the mandatory tool probe), Muse Glimmer BF16, and
-  a working/not-working map for every Ling 3.0 Flash quant
+  a working/not-working map for every Ling 3.0 Flash quant, and Qwen4-35B-A3B
+  stock vLLM + QAD weights + DFlash2 (`qwen4-35b-a3b-vllm-qad-dflash2/`)
+- `docs/QWEN4-35B-A3B-RESULTS-20261214.md` — four single-Spark Qwen4 setups
+  compared (quality, real-coding speed, draft/kernel sweep, memory)
 - `docs/OPERATIONS.md` — how to run models on unified-memory Blackwell without
   wedging the box: memory caps, restart-policy doctrine, GPU handoff, probe
   gates, the firmware power-clamp check
@@ -204,7 +232,8 @@ exactly the judgment that makes the stock model useful. See RESULTS.md.
   reroute-don't-404, caller attribution
 - `reports/` — raw tool-eval-bench per-run reports
 - `scripts/` — bench harness scripts (coding/concurrency/longctx pair,
-  orchestrator-pattern concurrency test, episode-shape test)
+  orchestrator-pattern concurrency test, episode-shape test); `scripts/benchmark-suite/`
+  is the December suite (tool-eval-bench hardmode, llama-benchy, long coding loop check, draft sweep)
 
 Platform, firmware, power, and crash findings are kept separate in
 **[hardware/](hardware/README.md)** — they apply to any GB10 workload, not just LLMs.
