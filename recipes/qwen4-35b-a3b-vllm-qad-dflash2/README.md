@@ -6,6 +6,7 @@ This is our "setup D" from the December 14, 2026 Qwen4 round. It runs on a singl
 with the [`RadixArk/Qwen4-35B-A3B-Dflash2`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) drafter.
 Results for this setup and the other setups we compared are in
 [docs/QWEN4-35B-A3B-RESULTS-20261214.md](../../docs/QWEN4-35B-A3B-RESULTS-20261214.md).
+Step-by-step guide with checks, sources and reasoning: [docs/qwen4/SETUP-D.md](../../docs/qwen4/SETUP-D.md).
 
 ```bash
 hf download local-inference-lab/Qwen4-35B-A3B-NVFP4 --revision 79ff2f57e1debb9133b79db88fccacb63019268c

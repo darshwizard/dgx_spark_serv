@@ -14,18 +14,18 @@ The tables mix two campaigns: November 2026 (five single-Spark models, stock fan
 
 Quality measures task behavior, separately from the clock/energy comparison.
 tool-eval-bench 3.0.1.dev9, hard mode, 104 scenarios, seed 42, thinking off;
-one quality trial per model. Full reports retain task failures and safety
+one quality trial per model, sorted best first (ties: faster median turn first). Full reports retain task failures and safety
 findings. These tests use text and mocked tools, not real-world tool actions.
 
-| Exact model / setup | Quality /100 (points) | Median turn |
-|---|---:|---:|
-| [Qwen3.8-27B NVFP4 + DFlash2](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4) | 88 (184/208) | 2.2s |
-| [Nemotron 3.5 Bolt 74B-A9B 24GB + LiLiCorr](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB) | 77 (161/208) | 1.6s |
-| [Nemotron 3.5 Super VL 120B-A12B NVFP4 + LiLiCorr](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4) | 80 (167/208) | 1.9s |
-| [Qwen3.8-Flash-Next FP4-Local + MTP4](https://huggingface.co/nvidia/Qwen3.8-Flash-Next-FP4-Local) | 89 (185/208) | 1.9s |
-| [DeepSeek V4.1 Flash 1017 SAGE EXL3 1.62 bpw + DSpark5](https://huggingface.co/vcruz305/DSV4.1-Flash-1017-SAGE-EXL3-1.62bpw) | 84 (174/208) | 4.5s |
-| [DeepSeek V4.1 Flash 1214 Mia EXL3 2.9 bpw + DSpark, two Sparks TP=2](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw)§ | 89 (185/208) | 1.4s |
-| [Qwen4-35B-A3B QAD NVFP4 + DFlash2 K5 (our setup D)](recipes/qwen4-35b-a3b-vllm-qad-dflash2/)§ | 89 (185/208) | 1.2s |
+| Exact model / setup | Quality /100 (points) | Median turn | Run date |
+|---|---:|---:|---|
+| [Qwen4-35B-A3B QAD NVFP4 + DFlash2 K5 (our setup D)](recipes/qwen4-35b-a3b-vllm-qad-dflash2/)§ | 89 (185/208) | 1.2s | 2026-12-16 |
+| [DeepSeek V4.1 Flash 1214 Mia EXL3 2.9 bpw + DSpark, two Sparks TP=2](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw)§ | 89 (185/208) | 1.4s | 2026-12-16 |
+| [Qwen3.8-Flash-Next FP4-Local + MTP4](https://huggingface.co/nvidia/Qwen3.8-Flash-Next-FP4-Local) | 89 (185/208) | 1.9s | 2026-11-03 |
+| [Qwen3.8-27B NVFP4 + DFlash2](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4) | 88 (184/208) | 2.2s | 2026-11-03 |
+| [DeepSeek V4.1 Flash 1017 SAGE EXL3 1.62 bpw + DSpark5](https://huggingface.co/vcruz305/DSV4.1-Flash-1017-SAGE-EXL3-1.62bpw) | 84 (174/208) | 4.5s | 2026-11-03 |
+| [Nemotron 3.5 Super VL 120B-A12B NVFP4 + LiLiCorr](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4) | 80 (167/208) | 1.9s | 2026-11-03 |
+| [Nemotron 3.5 Bolt 74B-A9B 24GB + LiLiCorr](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB) | 77 (161/208) | 1.6s | 2026-11-03 |
 
 § December 2026 rows. Qwen4 D scored 88 (183/208) in its December 14 run on the second Spark: single-run
 variation is at least ±1 point. With thinking on, DeepSeek 1214 scored 91 and Qwen4 D 90.
@@ -57,24 +57,25 @@ efficiency cores. Older limited-profile results remain in the archived reports.
 `c` means concurrent requests. **c1 decode** is output tokens/second for one
 active request. **c4 decode total** is the combined rate for four simultaneous
 requests (60 total is about 15 each if balanced). **Prefill** processes input
-tokens before answer generation. The speed columns below use depth 0.
+tokens before answer generation. The speed columns below use depth 0. Rows are sorted by normal-profile full
+matrix time, fastest first; each model's Normal and 60% rows stay together.
 
-| Model / setup | Profile | c1 decode tok/s | c1 prefill tok/s | c4 decode total tok/s | Full matrix seconds | GPU-reported kJ | Matrix peak ACPI °C |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Qwen3.8-27B NVFP4 + DFlash2 | Normal | 26.7 | 2,333 | 71.2 | 417.6 | 22.47 | 84.5 |
-| Qwen3.8-27B NVFP4 + DFlash2 | 60% GPU limit — 1,800 MHz; CPU 60% | 25.9 | 2,104 | 72.0 | 446.4 | 12.65 | 63.6 |
-| Nemotron 3.5 Bolt 74B-A9B 24GB + LiLiCorr | Normal† | 50.7 | 1,843 | 90.2 | 422.0 | 29.77 | 91.0 |
-| Nemotron 3.5 Bolt 74B-A9B 24GB + LiLiCorr | 60% GPU limit — 1,800 MHz; CPU 60%† | 46.1 | 1,570 | 84.7 | 470.9 | 16.15 | 66.4 |
-| Nemotron 3.5 Super VL 120B-A12B NVFP4 + LiLiCorr | Normal | 32.0 | 2,201 | 72.6 | 436.6 | 19.53 | 81.0 |
-| Nemotron 3.5 Super VL 120B-A12B NVFP4 + LiLiCorr | 60% GPU limit — 1,800 MHz; CPU 60% | 30.9 | 2,037 | 71.5 | 460.6 | 10.88 | 62.6 |
-| Qwen3.8-Flash-Next FP4-Local + MTP4 | Normal | 38.8 | 1,806 | 59.7 | 459.2 | 18.11 | 78.2 |
-| Qwen3.8-Flash-Next FP4-Local + MTP4 | 60% GPU limit — 1,800 MHz; CPU 60% | 36.7 | 1,654 | 55.9 | 491.0 | 10.18 | 61.9 |
-| DeepSeek V4.1 Flash 1017 SAGE EXL3 1.62 bpw + DSpark5 | Normal‡ | 18.4 | 527 | 12.2 | 1394.1 | 66.20 | 81.1 |
-| DeepSeek V4.1 Flash 1017 SAGE EXL3 1.62 bpw + DSpark5 | 60% GPU limit — 1,800 MHz; CPU 60%‡ | 14.1 | 460 | 10.4 | 1651.2 | 37.44 | 58.5 |
-| DeepSeek V4.1 Flash 1214 Mia EXL3 2.9 bpw, two Sparks TP=2 | Normal§ | 53.5 | 2,002 | 66.2 | 353.4 | 42.09 | 78.5 |
-| DeepSeek V4.1 Flash 1214 Mia EXL3 2.9 bpw, two Sparks TP=2 | 60% GPU limit — 1,800 MHz; CPU 60%§ | 54.8 | 1,762 | 62.2 | 385.0 | 22.56 | 62.4 |
-| Qwen4-35B-A3B QAD NVFP4 + DFlash2 K5 (setup D) | Normal§ | 64.1 | 3,805 | 129.1 | 235.1 | 10.90 | 70.9 |
-| Qwen4-35B-A3B QAD NVFP4 + DFlash2 K5 (setup D) | 60% GPU limit — 1,800 MHz; CPU 60%§ | 69.8 | 3,308 | 142.3 | 245.1 | 5.29 | 58.7 |
+| Model / setup | Profile | c1 decode tok/s | c1 prefill tok/s | c4 decode total tok/s | Full matrix seconds | GPU-reported kJ | Matrix peak ACPI °C | Run date |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| Qwen4-35B-A3B QAD NVFP4 + DFlash2 K5 (setup D) | Normal§ | 64.1 | 3,805 | 129.1 | 235.1 | 10.90 | 70.9 | 2026-12-16 |
+| Qwen4-35B-A3B QAD NVFP4 + DFlash2 K5 (setup D) | 60% GPU limit — 1,800 MHz; CPU 60%§ | 69.8 | 3,308 | 142.3 | 245.1 | 5.29 | 58.7 | 2026-12-16 |
+| DeepSeek V4.1 Flash 1214 Mia EXL3 2.9 bpw, two Sparks TP=2 | Normal§ | 53.5 | 2,002 | 66.2 | 353.4 | 42.09 | 78.5 | 2026-12-16 |
+| DeepSeek V4.1 Flash 1214 Mia EXL3 2.9 bpw, two Sparks TP=2 | 60% GPU limit — 1,800 MHz; CPU 60%§ | 54.8 | 1,762 | 62.2 | 385.0 | 22.56 | 62.4 | 2026-12-16 |
+| Qwen3.8-27B NVFP4 + DFlash2 | Normal | 26.7 | 2,333 | 71.2 | 417.6 | 22.47 | 84.5 | 2026-11-03 |
+| Qwen3.8-27B NVFP4 + DFlash2 | 60% GPU limit — 1,800 MHz; CPU 60% | 25.9 | 2,104 | 72.0 | 446.4 | 12.65 | 63.6 | 2026-11-03 |
+| Nemotron 3.5 Bolt 74B-A9B 24GB + LiLiCorr | Normal† | 50.7 | 1,843 | 90.2 | 422.0 | 29.77 | 91.0 | 2026-11-03 |
+| Nemotron 3.5 Bolt 74B-A9B 24GB + LiLiCorr | 60% GPU limit — 1,800 MHz; CPU 60%† | 46.1 | 1,570 | 84.7 | 470.9 | 16.15 | 66.4 | 2026-11-03 |
+| Nemotron 3.5 Super VL 120B-A12B NVFP4 + LiLiCorr | Normal | 32.0 | 2,201 | 72.6 | 436.6 | 19.53 | 81.0 | 2026-11-03 |
+| Nemotron 3.5 Super VL 120B-A12B NVFP4 + LiLiCorr | 60% GPU limit — 1,800 MHz; CPU 60% | 30.9 | 2,037 | 71.5 | 460.6 | 10.88 | 62.6 | 2026-11-03 |
+| Qwen3.8-Flash-Next FP4-Local + MTP4 | Normal | 38.8 | 1,806 | 59.7 | 459.2 | 18.11 | 78.2 | 2026-11-03 |
+| Qwen3.8-Flash-Next FP4-Local + MTP4 | 60% GPU limit — 1,800 MHz; CPU 60% | 36.7 | 1,654 | 55.9 | 491.0 | 10.18 | 61.9 | 2026-11-03 |
+| DeepSeek V4.1 Flash 1017 SAGE EXL3 1.62 bpw + DSpark5 | Normal‡ | 18.4 | 527 | 12.2 | 1394.1 | 66.20 | 81.1 | 2026-11-03 |
+| DeepSeek V4.1 Flash 1017 SAGE EXL3 1.62 bpw + DSpark5 | 60% GPU limit — 1,800 MHz; CPU 60%‡ | 14.1 | 460 | 10.4 | 1651.2 | 37.44 | 58.5 | 2026-11-03 |
 
 ‡ DeepSeek uses **256K configured context** and **one active engine sequence**; c2/c4 clients queue. Placement uses 2,347 cold experts to retain our 6 GiB RAM guard; additional NVMe offload differs from the upstream default. Its measured matrix reaches 8K depth; 256K retrieval remains untested. [DeepSeek report](docs/DEEPSEEK1017-RESULTS-20261103-attempt03.txt).
 
@@ -149,17 +150,18 @@ restored before publication. DeepSeek V4.1 Flash1017 at **256K configured contex
 ## Qwen4-35B-A3B serving setups on one Spark (December 14, 2026)
 
 Full results, method and caveats: [docs/QWEN4-35B-A3B-RESULTS-20261214.md](docs/QWEN4-35B-A3B-RESULTS-20261214.md).
-Our recipe (setup D): [recipes/qwen4-35b-a3b-vllm-qad-dflash2](recipes/qwen4-35b-a3b-vllm-qad-dflash2/).
+Our recipe (setup D): [recipes/qwen4-35b-a3b-vllm-qad-dflash2](recipes/qwen4-35b-a3b-vllm-qad-dflash2/). How to recreate it,
+where each piece comes from and why it works: [docs/qwen4/SETUP-D.md](docs/qwen4/SETUP-D.md).
 Test suite: [scripts/benchmark-suite](scripts/benchmark-suite/). Quality is tool-eval-bench 3.0.1.dev9 hardmode
-(seed 42, 208 points), one run per setup. "Real code" is the median single-request decode speed over six long
+(seed 42, 208 points), one run per setup; rows sorted by thinking-off score. "Real code" is the median single-request decode speed over six long
 coding answers with thinking on.
 
-| Setup | Hardmode, thinking off / high | Real code, 1 request (tok/s) | Real code, 6 at once (total tok/s) | Lowest free RAM |
-|---|---|---|---|---|
-| A: vLLM + 3 patches, kenwaylabs NVFP4-FP8-Attn, DFlash2 K7 | 80 / 90 | 116.2 | 170 | 21.4 GiB |
-| B: stock vLLM agent recipe, RadixArk NVFP4, DFlash2 K7 | 86 / 88 | 110.8 | **206** | 19.6 GiB |
-| C: NVIDIA Hyperflare 0.7.4, QAD `gb10` core, MTP | 85 / 90 | **121.3** | 169 | 4.5 GiB |
-| **D (ours): stock vLLM, QAD NVFP4 + MXFP8 on Marlin, DFlash2 K5** | **88** / 90 | 100.7 | 187 | 17.1 GiB |
+| Setup | Hardmode, thinking off / high | Real code, 1 request (tok/s) | Real code, 6 at once (total tok/s) | Lowest free RAM | Run date |
+|---|---|---|---|---|---|
+| **D (ours): stock vLLM, QAD NVFP4 + MXFP8 on Marlin, DFlash2 K5** | **88** / 90 | 100.7 | 187 | 17.1 GiB | 2026-12-14 |
+| B: stock vLLM agent recipe, RadixArk NVFP4, DFlash2 K7 | 86 / 88 | 110.8 | **206** | 19.6 GiB | 2026-12-14 |
+| C: NVIDIA Hyperflare 0.7.4, QAD `gb10` core, MTP | 85 / 90 | **121.3** | 169 | 4.5 GiB | 2026-12-14 |
+| A: vLLM + 3 patches, kenwaylabs NVFP4-FP8-Attn, DFlash2 K7 | 80 / 90 | 116.2 | 170 | 21.4 GiB | 2026-12-14 |
 
 - **D** runs the QAD checkpoint, previously only used inside Hyperflare cores, on stock vLLM. It needs one small
   lm_head patch, Marlin W8A16 for the MXFP8 layers (26% faster than vLLM's automatic CUTLASS choice on GB10) and
@@ -199,16 +201,16 @@ concurrency 1/2/4, 3 runs each). Full chronology, configs, and caveats: [RESULTS
 
 ## Historical results — August 2026
 
-| model | quality (hardmode) | median turn | decode c1 tok/s | prefill c1 tok/s | c4 aggregate |
-|---|---|---|---|---|---|
-| Qwen3.8-27B NVFP4 (SGLang + DSpark) | **89** | 5.2s | 25.7 | 2,387 | 65.6 |
-| DeepSeek-V4-Flash-0731 EXL3 K2 2-bit (vLLM) | 88 | **2.3s** | 27.4 (52–57 on code) | 1,367 | 32.9 |
-| Ling 3.0 Flash INT4 124B-A5B (SGLang) | 86 | 4.3s | 28.2 | 2,365 | 44.7 |
-| Qwen3.8-27B abliterated NVFP4 (research-only) | 86 | 8.2s | 15.5 | 1,920 | 47.6 |
-| Qwen3.6-35B-A3B NVFP4 (vLLM + MTP) | 85 | 2.1s | **77–85** | **5,147–6,344** | ~112* |
-| Laguna-S-2.1 NVFP4 (validated cfg) | 83 | 5.5s | 17.5 | 2,450 | 36.9 |
-| Laguna-S-2.1 NVFP4 (DFlash + b12x cfg) | 81 | 3.2s | 18.2 | 1,795 | 35.7 |
-| Muse Glimmer 30B **BF16** (vLLM) | 81 | 44.0s | 4.3 | 1,376 | 16.3 |
+| model | quality (hardmode) | median turn | decode c1 tok/s | prefill c1 tok/s | c4 aggregate | Run date |
+|---|---|---|---|---|---|---|
+| Qwen3.8-27B NVFP4 (SGLang + DSpark) | **89** | 5.2s | 25.7 | 2,387 | 65.6 | 2026-08-17 |
+| DeepSeek-V4-Flash-0731 EXL3 K2 2-bit (vLLM) | 88 | **2.3s** | 27.4 (52–57 on code) | 1,367 | 32.9 | 2026-08-17 |
+| Ling 3.0 Flash INT4 124B-A5B (SGLang) | 86 | 4.3s | 28.2 | 2,365 | 44.7 | 2026-08-17 |
+| Qwen3.8-27B abliterated NVFP4 (research-only) | 86 | 8.2s | 15.5 | 1,920 | 47.6 | 2026-08-17 |
+| Qwen3.6-35B-A3B NVFP4 (vLLM + MTP) | 85 | 2.1s | **77–85** | **5,147–6,344** | ~112* | 2026-08-17 |
+| Laguna-S-2.1 NVFP4 (validated cfg) | 83 | 5.5s | 17.5 | 2,450 | 36.9 | 2026-08-17 |
+| Laguna-S-2.1 NVFP4 (DFlash + b12x cfg) | 81 | 3.2s | 18.2 | 1,795 | 35.7 | 2026-08-17 |
+| Muse Glimmer 30B **BF16** (vLLM) | 81 | 44.0s | 4.3 | 1,376 | 16.3 | 2026-08-17 |
 
 \* seq-capped at 3 concurrent by deployment config.
 
@@ -250,6 +252,7 @@ exactly the judgment that makes the stock model useful. See RESULTS.md.
   stock vLLM + QAD weights + DFlash2 (`qwen4-35b-a3b-vllm-qad-dflash2/`)
 - `docs/QWEN4-35B-A3B-RESULTS-20261214.md` — four single-Spark Qwen4 setups
   compared (quality, real-coding speed, draft/kernel sweep, memory)
+- `docs/qwen4/SETUP-D.md` — step-by-step guide to recreate our Qwen4 setup D, with sources and reasoning
 - `docs/README-TABLES-20261216.md` — how the December DeepSeek 1214 and Qwen4 D table rows were measured;
   raw data in `experiments/readme-tables-20261216/`
 - `docs/OPERATIONS.md` — how to run models on unified-memory Blackwell without
