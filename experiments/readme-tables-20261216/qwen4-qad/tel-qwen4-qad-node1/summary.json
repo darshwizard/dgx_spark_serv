@@ -1,0 +1,26 @@
+{
+ "samples": 1515,
+ "gpu_error_samples": 0,
+ "sample_duration_s": {
+  "min": 0.0347448589745909,
+  "max": 2.66055478900671,
+  "mean": 0.07305376396665085
+ },
+ "thermal_zone_celsius": {
+  "min": 42.9,
+  "max": 70.9,
+  "mean": 54.94776991984912
+ },
+ "gpu_reported_power_w": {
+  "min": 6.2,
+  "max": 68.75,
+  "mean": 28.861828382838283
+ },
+ "min_mem_available_gib": 23.484355926513672,
+ "gpu_reported_energy_j": 43700.48234804576,
+ "energy_coverage_s": 1513.624556764029,
+ "energy_note": "Approximate trapezoidal integration of GPU-reported power. Not wall/system energy; long gaps excluded.",
+ "ended_utc": "2026-12-16T21:47:57.123066+00:00",
+ "interrupted": true,
+ "thermal_alarm_samples": 0
+}

@@ -1,0 +1,20 @@
+{"hosts": ["node1", "node2"], "event": "telemetry_started", "epoch": 1797453773.297673, "utc": "2026-12-16T20:42:53.297676+00:00"}
+{"event": "warmup_start", "epoch": 1797453773.2978492, "utc": "2026-12-16T20:42:53.297849+00:00"}
+{"rounds": 9, "event": "warmup_end", "epoch": 1797454075.275358, "utc": "2026-12-16T20:47:55.275360+00:00"}
+{"seq": 1, "profile": "N", "gpu_lock": {"node1": "3003 MHz, 2411 MHz\n", "node2": "3003 MHz, 2398 MHz\n"}, "event": "profile_ready", "epoch": 1797454165.6456578, "utc": "2026-12-16T20:49:25.645659+00:00"}
+{"label": "p1", "seq": 1, "profile": "N", "event": "workload_start", "epoch": 1797454165.6457808, "utc": "2026-12-16T20:49:25.645780+00:00"}
+{"label": "p1", "seq": 1, "profile": "N", "rc": 0, "polled_peak_c": 78.5, "event": "workload_end", "epoch": 1797454519.376564, "utc": "2026-12-16T20:55:19.376566+00:00"}
+{"seq": 1, "event": "profile_restored", "epoch": 1797454519.376687, "utc": "2026-12-16T20:55:19.376687+00:00"}
+{"seq": 2, "profile": "L", "gpu_lock": {"node1": "3003 MHz, 1794 MHz\n", "node2": "3003 MHz, 1794 MHz\n"}, "event": "profile_ready", "epoch": 1797454610.4123878, "utc": "2026-12-16T20:56:50.412390+00:00"}
+{"label": "p2", "seq": 2, "profile": "L", "event": "workload_start", "epoch": 1797454610.4125776, "utc": "2026-12-16T20:56:50.412577+00:00"}
+{"label": "p2", "seq": 2, "profile": "L", "rc": 0, "polled_peak_c": 62.1, "event": "workload_end", "epoch": 1797454995.4242818, "utc": "2026-12-16T21:03:15.424284+00:00"}
+{"seq": 2, "event": "profile_restored", "epoch": 1797454996.0325377, "utc": "2026-12-16T21:03:16.032539+00:00"}
+{"seq": 3, "profile": "L", "gpu_lock": {"node1": "3003 MHz, 1794 MHz\n", "node2": "3003 MHz, 1794 MHz\n"}, "event": "profile_ready", "epoch": 1797455087.0659559, "utc": "2026-12-16T21:04:47.065958+00:00"}
+{"label": "p3", "seq": 3, "profile": "L", "event": "workload_start", "epoch": 1797455087.0662158, "utc": "2026-12-16T21:04:47.066216+00:00"}
+{"label": "p3", "seq": 3, "profile": "L", "rc": 0, "polled_peak_c": 62.2, "event": "workload_end", "epoch": 1797455472.0831792, "utc": "2026-12-16T21:11:12.083182+00:00"}
+{"seq": 3, "event": "profile_restored", "epoch": 1797455472.663882, "utc": "2026-12-16T21:11:12.663884+00:00"}
+{"seq": 4, "profile": "N", "gpu_lock": {"node1": "3003 MHz, 2411 MHz\n", "node2": "3003 MHz, 2411 MHz\n"}, "event": "profile_ready", "epoch": 1797455563.048536, "utc": "2026-12-16T21:12:43.048538+00:00"}
+{"label": "p4", "seq": 4, "profile": "N", "event": "workload_start", "epoch": 1797455563.0487306, "utc": "2026-12-16T21:12:43.048731+00:00"}
+{"label": "p4", "seq": 4, "profile": "N", "rc": 0, "polled_peak_c": 77.7, "event": "workload_end", "epoch": 1797455916.198596, "utc": "2026-12-16T21:18:36.198598+00:00"}
+{"seq": 4, "event": "profile_restored", "epoch": 1797455916.1987185, "utc": "2026-12-16T21:18:36.198718+00:00"}
+{"abort": null, "event": "done", "epoch": 1797455916.5412934, "utc": "2026-12-16T21:18:36.541295+00:00"}

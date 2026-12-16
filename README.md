@@ -1,32 +1,14 @@
 # DGX Spark (GB10) — serving & benchmark findings
 
-NVIDIA DGX Spark, GB10, 121.7 GiB usable unified RAM. Latest update:
-**December 14, 2026: Qwen4-35B-A3B on one Spark, four setups compared.**
+NVIDIA DGX Spark, GB10, 121.7 GiB usable unified RAM. Latest updates:
 
-## Qwen4-35B-A3B on one Spark (December 14, 2026)
+- **December 16, 2026:** DeepSeek V4.1 Flash 1214 (two Sparks) and our Qwen4-35B-A3B setup D (one Spark) added to
+  the quality and speed/energy/heat tables below. [Method and per-pass values](docs/README-TABLES-20261216.md).
+- **December 14, 2026:** four Qwen4-35B-A3B serving setups compared on one Spark;
+  [summary below](#qwen4-35b-a3b-serving-setups-on-one-spark-december-14-2026).
 
-Full results, method and caveats: [docs/QWEN4-35B-A3B-RESULTS-20261214.md](docs/QWEN4-35B-A3B-RESULTS-20261214.md).
-Our recipe (setup D): [recipes/qwen4-35b-a3b-vllm-qad-dflash2](recipes/qwen4-35b-a3b-vllm-qad-dflash2/).
-Test suite: [scripts/benchmark-suite](scripts/benchmark-suite/). Quality is tool-eval-bench 3.0.1.dev9 hardmode
-(seed 42, 208 points), one run per setup. "Real code" is the median single-request decode speed over six long
-coding answers with thinking on.
-
-| Setup | Hardmode, thinking off / high | Real code, 1 request (tok/s) | Real code, 6 at once (total tok/s) | Lowest free RAM |
-|---|---|---|---|---|
-| A: vLLM + 3 patches, kenwaylabs NVFP4-FP8-Attn, DFlash2 K7 | 80 / 90 | 116.2 | 170 | 21.4 GiB |
-| B: stock vLLM agent recipe, RadixArk NVFP4, DFlash2 K7 | 86 / 88 | 110.8 | **206** | 19.6 GiB |
-| C: NVIDIA Hyperflare 0.7.4, QAD `gb10` core, MTP | 85 / 90 | **121.3** | 169 | 4.5 GiB |
-| **D (ours): stock vLLM, QAD NVFP4 + MXFP8 on Marlin, DFlash2 K5** | **88** / 90 | 100.7 | 187 | 17.1 GiB |
-
-- **D** runs the QAD checkpoint, previously only used inside Hyperflare cores, on stock vLLM. It needs one small
-  lm_head patch, Marlin W8A16 for the MXFP8 layers (26% faster than vLLM's automatic CUTLASS choice on GB10) and
-  five draft tokens. It had the best thinking-off score, but its 2-point lead over B is within single-run noise,
-  and it is about 10% slower than B on real code.
-- **B** is the community default and the safer general choice. **C** is fastest for one request but leaves almost no
-  free memory. With thinking high, all four setups scored 88–90.
-- vLLM's MTP drafting accepted far fewer drafts than DFlash2 on this model (1.5 against 2.5–3.1 tokens per step).
-
-The sections below are the November single-Spark campaign.
+The tables mix two campaigns: November 2026 (five single-Spark models, stock fan behavior) and December 2026
+(two models, spark_chill fan control). Protocol and tools are the same; footnotes mark what differs.
 
 ## Model quality — measured at normal clocks
 
@@ -42,6 +24,11 @@ findings. These tests use text and mocked tools, not real-world tool actions.
 | [Nemotron 3.5 Super VL 120B-A12B NVFP4 + LiLiCorr](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4) | 80 (167/208) | 1.9s |
 | [Qwen3.8-Flash-Next FP4-Local + MTP4](https://huggingface.co/nvidia/Qwen3.8-Flash-Next-FP4-Local) | 89 (185/208) | 1.9s |
 | [DeepSeek V4.1 Flash 1017 SAGE EXL3 1.62 bpw + DSpark5](https://huggingface.co/vcruz305/DSV4.1-Flash-1017-SAGE-EXL3-1.62bpw) | 84 (174/208) | 4.5s |
+| [DeepSeek V4.1 Flash 1214 Mia EXL3 2.9 bpw + DSpark, two Sparks TP=2](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw)§ | 89 (185/208) | 1.4s |
+| [Qwen4-35B-A3B QAD NVFP4 + DFlash2 K5 (our setup D)](recipes/qwen4-35b-a3b-vllm-qad-dflash2/)§ | 89 (185/208) | 1.2s |
+
+§ December 2026 rows. Qwen4 D scored 88 (183/208) in its December 14 run on the second Spark: single-run
+variation is at least ±1 point. With thinking on, DeepSeek 1214 scored 91 and Qwen4 D 90.
 
 Quality differences in a single trial are not an established universal ranking.
 Model safety findings are in the full quality reports; they are not attributed
@@ -84,8 +71,22 @@ tokens before answer generation. The speed columns below use depth 0.
 | Qwen3.8-Flash-Next FP4-Local + MTP4 | 60% GPU limit — 1,800 MHz; CPU 60% | 36.7 | 1,654 | 55.9 | 491.0 | 10.18 | 61.9 |
 | DeepSeek V4.1 Flash 1017 SAGE EXL3 1.62 bpw + DSpark5 | Normal‡ | 18.4 | 527 | 12.2 | 1394.1 | 66.20 | 81.1 |
 | DeepSeek V4.1 Flash 1017 SAGE EXL3 1.62 bpw + DSpark5 | 60% GPU limit — 1,800 MHz; CPU 60%‡ | 14.1 | 460 | 10.4 | 1651.2 | 37.44 | 58.5 |
+| DeepSeek V4.1 Flash 1214 Mia EXL3 2.9 bpw, two Sparks TP=2 | Normal§ | 53.5 | 2,002 | 66.2 | 353.4 | 42.09 | 78.5 |
+| DeepSeek V4.1 Flash 1214 Mia EXL3 2.9 bpw, two Sparks TP=2 | 60% GPU limit — 1,800 MHz; CPU 60%§ | 54.8 | 1,762 | 62.2 | 385.0 | 22.56 | 62.4 |
+| Qwen4-35B-A3B QAD NVFP4 + DFlash2 K5 (setup D) | Normal§ | 64.1 | 3,805 | 129.1 | 235.1 | 10.90 | 70.9 |
+| Qwen4-35B-A3B QAD NVFP4 + DFlash2 K5 (setup D) | 60% GPU limit — 1,800 MHz; CPU 60%§ | 69.8 | 3,308 | 142.3 | 245.1 | 5.29 | 58.7 |
 
 ‡ DeepSeek uses **256K configured context** and **one active engine sequence**; c2/c4 clients queue. Placement uses 2,347 cold experts to retain our 6 GiB RAM guard; additional NVMe offload differs from the upstream default. Its measured matrix reaches 8K depth; 256K retrieval remains untested. [DeepSeek report](docs/DEEPSEEK1017-RESULTS-20261103-attempt03.txt).
+
+§ **December 16, 2026 rows**, same paired protocol (two passes per profile). **DeepSeek 1214** runs TP=2 across
+two Sparks at 1M configured context with 4 engine slots; the clock profile was applied to **both** Sparks, GPU energy
+is the **sum of both GPUs** and the peak is the hotter host. Its prefill is 2,048 ÷ time to first token, because the
+engine streams before prefill ends and llama-benchy's own estimate is invalid for it. **Qwen4 D** ran on the same
+Spark as the November rows at 262K configured context. Both use speculative decoding on random book text, so c1
+decode varied 5–16 tok/s between passes of the same profile; the higher 60% decode means are noise. Real-coding
+decode is higher (about 85 and 101 tok/s). Fans ran under [spark_chill](https://github.com/darshwizard/spark_chill)
+control, so their temperatures are not directly comparable with the November rows.
+[Method, per-pass values](docs/README-TABLES-20261216.md) · [raw data](experiments/readme-tables-20261216/).
 
 † **Bolt used separate two-pass runs**, rather than the resident paired protocol.
 The normal run used a **95°C stop** and completed; its matrix peak was **91.0°C**
@@ -109,7 +110,7 @@ GPU-reported energy is not whole-machine energy; CPU, NVMe, fans and PSU losses
 are not fully accounted for. Different tokenizers also imply different text at
 equal token counts. No wall meter or ambient-temperature sensor was available.
 
-## Findings from this campaign
+## Findings from the clock-profile campaigns
 
 **Disk-backed n-gram/PLE tables:** Flash Next can continue reading NVMe during
 inference. The earlier campaign averaged 61.2 GB host reads and 0.54 GB writes
@@ -121,18 +122,20 @@ I/O and SMART snapshots are in this campaign’s raw records.
 - **Nemotron 3.5 Super VL 120B-A12B NVFP4 + LiLiCorr:** GPU-reported matrix energy changed **-44.3%**, and elapsed time **+5.5%**, under the 60% GPU limit / CPU 60% profile.
 - **Qwen3.8-Flash-Next FP4-Local + MTP4:** GPU-reported matrix energy changed **-43.8%**, and elapsed time **+6.9%**, under the 60% GPU limit / CPU 60% profile.
 
+- **DeepSeek V4.1 Flash 1214, two Sparks (December):** GPU-reported matrix energy changed **-46.4%**, and elapsed time **+8.9%**.
+- **Qwen4-35B-A3B QAD + DFlash2 (December):** GPU-reported matrix energy changed **-51.5%**, and elapsed time **+4.3%**.
 - **DeepSeek V4.1 Flash 1017 SAGE EXL3 1.62 bpw + DSpark5:** GPU-reported matrix energy changed **-43.4%**, and elapsed time **+18.4%**. Peaks were **81.1°C normal / 58.5°C limited**. This adapted placement averaged **307 / 310 GB host NVMe reads** and **5.35 / 5.59 GB writes** per normal / limited matrix. The one-sequence serving configuration queues simultaneous agents and is substantially slower than the other tested setups.
 
-Only two passes per profile on one host: these are measured observations, not
-confidence intervals. Fans remained automatic; starting temperatures, fan speeds
+Only two passes per profile: these are measured observations, not
+confidence intervals. In November fans remained automatic; starting temperatures, fan speeds
 and elapsed-run history matter. Check the fan/temperature timelines before
 attributing a temperature difference to a particular component's power.
 
 Flash Next retains the validated `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`
 startup mitigation. Previous memory-pressure stops and older results remain
-archived. No firmware, EC or fan-control changes were made for this experiment.
+archived. No firmware, EC or fan-control changes were made for the November experiment.
 
-**Full evidence:** [Campaign report](docs/CAP1800-RESULTS-20261103.txt) ·
+**Full evidence (November):** [Campaign report](docs/CAP1800-RESULTS-20261103.txt) ·
 [All matrix shapes/SD](experiments/cap1800-20261103/throughput-matrix.csv) ·
 [Exact commands, quality reports and raw data](experiments/cap1800-20261103/) ·
 [Serving recipes](docs/LARGE-MODEL-RECIPES-20261103.txt) ·
@@ -142,6 +145,31 @@ archived. No firmware, EC or fan-control changes were made for this experiment.
 
 Models were unloaded and default clock limits and the original queue runtime
 restored before publication. DeepSeek V4.1 Flash1017 at **256K configured context** is included in the tables; its different serving configuration is noted above.
+
+## Qwen4-35B-A3B serving setups on one Spark (December 14, 2026)
+
+Full results, method and caveats: [docs/QWEN4-35B-A3B-RESULTS-20261214.md](docs/QWEN4-35B-A3B-RESULTS-20261214.md).
+Our recipe (setup D): [recipes/qwen4-35b-a3b-vllm-qad-dflash2](recipes/qwen4-35b-a3b-vllm-qad-dflash2/).
+Test suite: [scripts/benchmark-suite](scripts/benchmark-suite/). Quality is tool-eval-bench 3.0.1.dev9 hardmode
+(seed 42, 208 points), one run per setup. "Real code" is the median single-request decode speed over six long
+coding answers with thinking on.
+
+| Setup | Hardmode, thinking off / high | Real code, 1 request (tok/s) | Real code, 6 at once (total tok/s) | Lowest free RAM |
+|---|---|---|---|---|
+| A: vLLM + 3 patches, kenwaylabs NVFP4-FP8-Attn, DFlash2 K7 | 80 / 90 | 116.2 | 170 | 21.4 GiB |
+| B: stock vLLM agent recipe, RadixArk NVFP4, DFlash2 K7 | 86 / 88 | 110.8 | **206** | 19.6 GiB |
+| C: NVIDIA Hyperflare 0.7.4, QAD `gb10` core, MTP | 85 / 90 | **121.3** | 169 | 4.5 GiB |
+| **D (ours): stock vLLM, QAD NVFP4 + MXFP8 on Marlin, DFlash2 K5** | **88** / 90 | 100.7 | 187 | 17.1 GiB |
+
+- **D** runs the QAD checkpoint, previously only used inside Hyperflare cores, on stock vLLM. It needs one small
+  lm_head patch, Marlin W8A16 for the MXFP8 layers (26% faster than vLLM's automatic CUTLASS choice on GB10) and
+  five draft tokens. It had the best thinking-off score, but its 2-point lead over B is within single-run noise,
+  and it is about 10% slower than B on real code.
+- **B** is the community default and the safer general choice. **C** is fastest for one request but leaves almost no
+  free memory. With thinking high, all four setups scored 88–90.
+- vLLM's MTP drafting accepted far fewer drafts than DFlash2 on this model (1.5 against 2.5–3.1 tokens per step).
+
+Setup D was later rerun on the November Spark for the tables above: hardmode thinking off 89 (185/208).
 
 ## Earlier results retained for reference
 
@@ -222,6 +250,8 @@ exactly the judgment that makes the stock model useful. See RESULTS.md.
   stock vLLM + QAD weights + DFlash2 (`qwen4-35b-a3b-vllm-qad-dflash2/`)
 - `docs/QWEN4-35B-A3B-RESULTS-20261214.md` — four single-Spark Qwen4 setups
   compared (quality, real-coding speed, draft/kernel sweep, memory)
+- `docs/README-TABLES-20261216.md` — how the December DeepSeek 1214 and Qwen4 D table rows were measured;
+  raw data in `experiments/readme-tables-20261216/`
 - `docs/OPERATIONS.md` — how to run models on unified-memory Blackwell without
   wedging the box: memory caps, restart-policy doctrine, GPU handoff, probe
   gates, the firmware power-clamp check
